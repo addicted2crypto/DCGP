@@ -1,0 +1,981 @@
+{
+  "date": "2026-11-05",
+  "timezone": "America/Los_Angeles",
+  "headerServiceChecks": [
+    {
+      "key": "normal-desktop-dark",
+      "status": 200,
+      "bytes": 12102
+    },
+    {
+      "key": "normal-desktop-light",
+      "status": 200,
+      "bytes": 12102
+    },
+    {
+      "key": "normal-mobile-dark",
+      "status": 200,
+      "bytes": 11747
+    },
+    {
+      "key": "normal-mobile-light",
+      "status": 200,
+      "bytes": 11747
+    },
+    {
+      "key": "reduced-desktop-dark",
+      "status": 200,
+      "bytes": 5733
+    },
+    {
+      "key": "reduced-desktop-light",
+      "status": 200,
+      "bytes": 5733
+    },
+    {
+      "key": "reduced-mobile-dark",
+      "status": 200,
+      "bytes": 5733
+    },
+    {
+      "key": "reduced-mobile-light",
+      "status": 200,
+      "bytes": 5733
+    }
+  ],
+  "githubCamoChecks": [
+    {
+      "status": 200,
+      "bytes": 5733
+    },
+    {
+      "status": 200,
+      "bytes": 5733
+    },
+    {
+      "status": 200,
+      "bytes": 5733
+    },
+    {
+      "status": 200,
+      "bytes": 5733
+    },
+    {
+      "status": 200,
+      "bytes": 11747
+    },
+    {
+      "status": 200,
+      "bytes": 11747
+    },
+    {
+      "status": 200,
+      "bytes": 12102
+    },
+    {
+      "status": 200,
+      "bytes": 12102
+    }
+  ],
+  "resumeChecks": [
+    {
+      "url": "https://williamsforeverportfolio.vercel.app/resume_1page.html",
+      "status": 200,
+      "bytes": 12260,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "url": "https://williamsforeverportfolio.vercel.app/resume_2page.html",
+      "status": 200,
+      "bytes": 24052,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "url": "https://williamsforeverportfolio.vercel.app/William_Heeb_Resume.pdf",
+      "status": 200,
+      "bytes": 6082,
+      "content_type": "application/pdf"
+    }
+  ],
+  "headerTextBoundsPassed": [
+    "normal-desktop-dark",
+    "normal-desktop-light",
+    "normal-mobile-dark",
+    "normal-mobile-light",
+    "reduced-desktop-dark",
+    "reduced-desktop-light",
+    "reduced-mobile-dark",
+    "reduced-mobile-light"
+  ],
+  "scenarios": [
+    {
+      "theme": "dark",
+      "width": 320,
+      "reducedMotion": false,
+      "expanded": false,
+      "viewport": 320,
+      "document": 320,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 320,
+      "reducedMotion": false,
+      "expanded": true,
+      "viewport": 320,
+      "document": 320,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 320,
+      "reducedMotion": true,
+      "expanded": false,
+      "viewport": 320,
+      "document": 320,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 320,
+      "reducedMotion": true,
+      "expanded": true,
+      "viewport": 320,
+      "document": 320,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "reducedMotion": false,
+      "expanded": false,
+      "viewport": 390,
+      "document": 390,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "reducedMotion": false,
+      "expanded": true,
+      "viewport": 390,
+      "document": 390,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "reducedMotion": true,
+      "expanded": false,
+      "viewport": 390,
+      "document": 390,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "reducedMotion": true,
+      "expanded": true,
+      "viewport": 390,
+      "document": 390,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "reducedMotion": false,
+      "expanded": false,
+      "viewport": 768,
+      "document": 753,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "reducedMotion": false,
+      "expanded": true,
+      "viewport": 768,
+      "document": 753,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "reducedMotion": true,
+      "expanded": false,
+      "viewport": 768,
+      "document": 753,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "reducedMotion": true,
+      "expanded": true,
+      "viewport": 768,
+      "document": 753,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 1069,
+      "reducedMotion": false,
+      "expanded": false,
+      "viewport": 1069,
+      "document": 1054,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 1069,
+      "reducedMotion": false,
+      "expanded": true,
+      "viewport": 1069,
+      "document": 1054,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 1069,
+      "reducedMotion": true,
+      "expanded": false,
+      "viewport": 1069,
+      "document": 1054,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "dark",
+      "width": 1069,
+      "reducedMotion": true,
+      "expanded": true,
+      "viewport": 1069,
+      "document": 1054,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 320,
+      "reducedMotion": false,
+      "expanded": false,
+      "viewport": 320,
+      "document": 320,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 320,
+      "reducedMotion": false,
+      "expanded": true,
+      "viewport": 320,
+      "document": 320,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 320,
+      "reducedMotion": true,
+      "expanded": false,
+      "viewport": 320,
+      "document": 320,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 320,
+      "reducedMotion": true,
+      "expanded": true,
+      "viewport": 320,
+      "document": 320,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "reducedMotion": false,
+      "expanded": false,
+      "viewport": 390,
+      "document": 390,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "reducedMotion": false,
+      "expanded": true,
+      "viewport": 390,
+      "document": 390,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "reducedMotion": true,
+      "expanded": false,
+      "viewport": 390,
+      "document": 390,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "reducedMotion": true,
+      "expanded": true,
+      "viewport": 390,
+      "document": 390,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "reducedMotion": false,
+      "expanded": false,
+      "viewport": 768,
+      "document": 753,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "reducedMotion": false,
+      "expanded": true,
+      "viewport": 768,
+      "document": 753,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "reducedMotion": true,
+      "expanded": false,
+      "viewport": 768,
+      "document": 753,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "reducedMotion": true,
+      "expanded": true,
+      "viewport": 768,
+      "document": 753,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 1069,
+      "reducedMotion": false,
+      "expanded": false,
+      "viewport": 1069,
+      "document": 1054,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 1069,
+      "reducedMotion": false,
+      "expanded": true,
+      "viewport": 1069,
+      "document": 1054,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 1069,
+      "reducedMotion": true,
+      "expanded": false,
+      "viewport": 1069,
+      "document": 1054,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    },
+    {
+      "theme": "light",
+      "width": 1069,
+      "reducedMotion": true,
+      "expanded": true,
+      "viewport": 1069,
+      "document": 1054,
+      "flowTables": [
+        {
+          "rows": 7,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        },
+        {
+          "rows": 4,
+          "allRowsVisible": true,
+          "verticalScroll": false,
+          "horizontalScroll": false
+        }
+      ],
+      "viewers": 0,
+      "scripts": 0,
+      "headerLoaded": true,
+      "headerVariantMatches": true,
+      "brokenAnchors": []
+    }
+  ],
+  "previousRenderingChecks": {
+    "scenarios": 32,
+    "staticScenarios": 8
+  },
+  "rendering": "Native Markdown tables; no embedded diagram viewer"
+}

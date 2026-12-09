@@ -35,6 +35,10 @@ Never run `git push`, `git push -f`, `git push --force`, or any variant. Commits
 
 `git reset --hard`, `git clean -fd`, `git rebase -i`, `git filter-branch`, `git reflog expire` are all forbidden unless the user explicitly types the exact command themselves.
 
+### !important GIT-004: No co-author attribution
+
+Never add co-author trailers or assistant authorship credits to commits, pull requests, documentation, or profile content. Do not add `Co-authored-by:` trailers.
+
 ### !important NPM-001: Do not publish to npm
 
 `npm publish`, `pnpm publish`, `yarn publish`, `npm publish --tag`, or any package-registry push is forbidden. Version tags and releases require a human review.
