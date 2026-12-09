@@ -1,7 +1,7 @@
 # Generated content - seed=1
-# Timestamp: 2026-11-26T14:38:06.632169
+# Timestamp: 2026-12-23T15:28:08.244401
 
-class Factories1:
+class Middleware1:
     def process(self, data):
         result = data * 2
         return result
