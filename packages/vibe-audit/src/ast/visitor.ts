@@ -26,7 +26,10 @@ export function walkNodes(
   visit: (info: NodeWithLocation) => boolean | void,
 ): void {
   function recur(node: unknown): void {
-    const pos = (node as { pos?: number }).pos ?? 0;
+    // getStart skips leading comments/whitespace; `pos` includes them, which
+    // put findings on the wrong line and broke next-line ignore directives.
+    const n = node as { pos?: number; getStart?: (sf: unknown) => number };
+    const pos = n.getStart?.(sourceFile) ?? n.pos ?? 0;
     const end = (node as { end?: number }).end ?? pos;
     const { line, character } = ts.getLineAndCharacterOfPosition(sourceFile, pos);
     const snippet = source.slice(pos, Math.min(end, pos + 80)).replace(/\n/g, " ").trim();

@@ -4,9 +4,9 @@
  *
  * Catches `execSync` / `exec` / `spawn` / `spawnSync` calls where the
  * first argument is a template literal containing `${...}` interpolation
- * that is NOT wrapped in `JSON.stringify(...)`. The JSON.stringify wrap
- * is the canonical safe pattern for spawning subprocesses with dynamic
- * arguments.
+ * that is NOT wrapped in `JSON.stringify(...)`. A JSON.stringify wrap is
+ * reported at a lower severity: it stops word splitting, but a POSIX shell
+ * still expands $(...) and backticks inside double quotes.
  *
  * Limitations: regex-only. Cannot follow variables - if the user builds
  * the command in a separate variable then passes it, this rule misses.
@@ -28,7 +28,7 @@ export const commandInjectionRule: Rule = {
   id: "command-injection",
   severity: "error",
   description:
-    "execSync/exec/spawn called with a template literal containing un-escaped interpolation. Wrap dynamic args in JSON.stringify or use the array argv form.",
+    "execSync/exec/spawn called with a template literal containing interpolation. Use the array argv form.",
   regex(ctx: RuleContext): readonly Finding[] {
     const findings: Finding[] = [];
     const lines = ctx.source.split("\n");
@@ -38,15 +38,15 @@ export const commandInjectionRule: Rule = {
       PATTERN.lastIndex = 0;
       let m: RegExpExecArray | null;
       while ((m = PATTERN.exec(line)) !== null) {
-        // If every interpolation in the matched span is JSON.stringify-wrapped,
-        // it's safe. Approximate: every `${` should be followed by `JSON.stringify`.
         const span = m[0];
-        if (isFullyJsonStringified(span)) continue;
+        const quoted = isFullyJsonStringified(span);
         findings.push({
           ruleId: "command-injection",
-          severity: "error",
-          message:
-            "Subprocess call uses interpolated template literal. Wrap each dynamic value in JSON.stringify(...) or use the array argv form (e.g., spawn('cmd', [arg1, arg2])).",
+          severity: quoted ? "info" : "error",
+          message: quoted
+            ? "JSON.stringify is not shell escaping: $(...) and backticks still run. Use the array argv form for untrusted values."
+            :
+            "Subprocess call uses interpolated template literal. Use the array argv form with no shell (e.g., execFile('cmd', [arg1, arg2])).",
           file: ctx.file,
           line: i + 1,
           col: m.index + 1,

@@ -11,6 +11,8 @@
 
 export { auditWorkspace, MAX_FILE_SIZE_BYTES } from "./runner";
 export { BUILTIN_RULES } from "./rules";
+export { RULE_META, type RuleMeta } from "./rules/meta";
+export { redactSecrets } from "./redact";
 export { tryLoadTypeScript } from "./ast/ts-loader";
 export { walkSourceFiles, DEFAULT_EXTENSIONS } from "./file-walker";
 export { loadAuditConfig, parseIgnoreDirectives, isIgnored } from "./config";
@@ -23,6 +25,7 @@ export { formatSarif } from "./formatters/sarif";
 export type {
   Finding,
   Rule,
+  ProjectContext,
   RuleId,
   RuleContext,
   Severity,

@@ -16,7 +16,7 @@ import { MAX_REGEX_PATTERN_LENGTH } from "@dcgp/core";
 
 const NEW_REGEXP_DYNAMIC = /\bnew\s+RegExp\s*\(\s*[^"`'/)][^)]*\)/g;
 const CATASTROPHIC_SHAPES: readonly RegExp[] = [
-  /\(\s*[^)]*[+*][^)]*\)\s*[+*?]/, // (a+)+, (a*)*, (a+)?
+  /\(\s*[^)]*[+*][^)]*\)\s*[+*]/, // (a+)+, (a*)*
   /\(\s*\w\s*\|\s*\w\s*\)\s*[+*]/, // (a|a)+
 ];
 

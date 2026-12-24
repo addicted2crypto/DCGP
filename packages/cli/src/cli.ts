@@ -16,7 +16,7 @@
  *   dcgp help                 Show this help
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
 
 import {
@@ -34,6 +34,7 @@ import { ALL_PATHS } from "@dcgp/paths";
 import {
   auditWorkspace,
   BUILTIN_RULES,
+  RULE_META,
   formatJson,
   formatTty,
   formatMarkdown,
@@ -42,10 +43,17 @@ import {
   type Severity,
 } from "@dcgp/vibe-audit";
 
+const AUDIT_VALUE_FLAGS: readonly string[] = ["--rule", "--severity", "--format", "--fail-on", "--output"];
+const AUDIT_SWITCHES: readonly string[] = ["--no-ts", "--security", "--untrusted", "--online", "--list-rules"];
+const AUDIT_FORMATS: readonly string[] = ["tty", "json", "markdown", "sarif"];
+
 async function run(): Promise<number> {
   const [command, ...args] = process.argv.slice(2);
   const verbose = args.includes("--verbose") || args.includes("-v");
-  const positional = args.filter((a) => !a.startsWith("-"));
+  const positional = args.filter(
+    // The value after `--format` and friends is not a directory.
+    (a, i) => !a.startsWith("-") && !(command === "audit" && AUDIT_VALUE_FLAGS.includes(args[i - 1] ?? "")),
+  );
 
   switch (command) {
     case "classify":
@@ -271,11 +279,18 @@ function cmdHelp(code = 0): number {
   out.write(`  validate <file>      Validate .dcgp.json against schema\n`);
   out.write(`  init [dir]           Scaffold .dcgp/ with starter template\n`);
   out.write(`  entropy              Explain EntropyMonitor scoring model\n`);
-  out.write(`  audit [dir]          Static-analysis audit for vibe-coded flaws\n`);
+  out.write(`  audit [dir]          Security and quality audit for AI-built apps\n`);
+  out.write(`    --security           Security rules only (skip code-quality rules)\n`);
+  out.write(`    --online             Also check dependencies against osv.dev and npm\n`);
+  out.write(`                         (sends package names and versions, never code)\n`);
+  out.write(`    --untrusted          Auditing someone else's code: ignore its own\n`);
+  out.write(`                         audit config and ignore comments\n`);
+  out.write(`    --output <file>      Write the report to a file\n`);
+  out.write(`    --list-rules         Show every rule and what it maps to\n`);
   out.write(`    --rule <id>          Run a single rule\n`);
   out.write(`    --severity <level>   Drop findings below level (info|warn|error|critical)\n`);
   out.write(`    --format <fmt>       Output: tty (default) | json | markdown | sarif\n`);
-  out.write(`    --fail-on <level>    Exit non-zero if any finding at or above level\n`);
+  out.write(`    --fail-on <level>    Exit 1 on findings at or above level, 2 if incomplete\n`);
   out.write(`    --no-ts              Force regex-only mode (skip TS AST detection)\n`);
   out.write(`  help                 Show this help\n`);
   return code;
@@ -307,13 +322,44 @@ function renderTemplate(id: string): string {
 }
 
 async function cmdAudit(dir: string | undefined, args: readonly string[]): Promise<number> {
-  const root = resolveDir(dir);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    if (AUDIT_VALUE_FLAGS.includes(a)) {
+      const v = args[++i];
+      if (v === undefined || v.startsWith("-")) {
+        process.stderr.write(`${a} needs a value\n`);
+        return 2;
+      }
+    } else if (a.startsWith("-") && !AUDIT_SWITCHES.includes(a)) {
+      // A typo such as --fail-onn must not silently disable a CI gate.
+      process.stderr.write(`Unknown option for audit: ${a}\n`);
+      return 2;
+    }
+  }
+  if (args.includes("--list-rules")) {
+    for (const r of BUILTIN_RULES) {
+      const m = RULE_META[r.id];
+      process.stdout.write(`${r.id.padEnd(27)} ${m.category.padEnd(9)} confidence=${m.confidence.padEnd(7)} ${m.standards.join(", ")}\n    ${r.description}\n`);
+    }
+    return 0;
+  }
 
+  const root = resolveDir(dir);
+  if (!existsSync(root) || !statSync(root).isDirectory()) {
+    process.stderr.write(`Not a directory: ${root}\n`);
+    return 2;
+  }
+
+  const outputFlag = flagValue(args, "--output");
   const ruleFlag = flagValue(args, "--rule");
   const severityFlag = flagValue(args, "--severity");
   const formatFlag = flagValue(args, "--format") ?? "tty";
   const failOnFlag = flagValue(args, "--fail-on");
   const noTs = args.includes("--no-ts");
+  if (!AUDIT_FORMATS.includes(formatFlag)) {
+    process.stderr.write(`Invalid --format '${formatFlag}'. Use one of: ${AUDIT_FORMATS.join(", ")}\n`);
+    return 2;
+  }
 
   const validSeverities: readonly Severity[] = ["info", "warn", "error", "critical"];
   if (severityFlag !== undefined && !(validSeverities as readonly string[]).includes(severityFlag)) {
@@ -338,6 +384,9 @@ async function cmdAudit(dir: string | undefined, args: readonly string[]): Promi
     rule: ruleFlag as RuleId | undefined,
     minSeverity: severityFlag as Severity | undefined,
     noTs,
+    securityOnly: args.includes("--security"),
+    untrusted: args.includes("--untrusted"),
+    online: args.includes("--online"),
   });
 
   let out: string;
@@ -356,13 +405,20 @@ async function cmdAudit(dir: string | undefined, args: readonly string[]): Promi
       out = formatTty(report);
       break;
   }
-  process.stdout.write(out + "\n");
+  if (outputFlag === undefined) {
+    process.stdout.write(out + "\n");
+  } else {
+    writeFileSync(resolve(outputFlag), out + "\n", "utf8");
+    process.stdout.write(`Wrote ${report.findings.length} findings to ${resolve(outputFlag)}\n`);
+  }
 
   if (failOnFlag !== undefined) {
     const order: Record<Severity, number> = { info: 0, warn: 1, error: 2, critical: 3 };
     const threshold = order[failOnFlag as Severity];
     const tripped = report.findings.some((f) => order[f.severity] >= threshold);
     if (tripped) return 1;
+    // A gate that could not look must not pass.
+    if (report.stats.complete === false) return 2;
   }
   return 0;
 }
@@ -386,7 +442,10 @@ function entropyBar(score: number): string {
 }
 
 run().then(
-  (code) => process.exit(code),
+  (code) => {
+    // Not process.exit(): that can cut off a large report being piped.
+    process.exitCode = code;
+  },
   (err) => {
     process.stderr.write(`dcgp: ${err instanceof Error ? err.message : String(err)}\n`);
     process.exit(1);

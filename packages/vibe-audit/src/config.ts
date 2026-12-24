@@ -12,23 +12,19 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AuditConfig, IgnoreDirective, RuleId } from "./types";
 
-export function loadAuditConfig(rootDir: string): AuditConfig {
-  const candidates = [
-    join(rootDir, ".dcgp", "audit.config.json"),
-    join(rootDir, ".dcgp/audit.config.json"),
-  ];
-  for (const path of candidates) {
-    if (!existsSync(path)) continue;
-    try {
-      const raw = readFileSync(path, "utf8");
-      const parsed = JSON.parse(raw) as unknown;
-      return normalizeConfig(parsed);
-    } catch {
-      // Corrupt config: fall back to defaults rather than crash the audit.
-      return {};
-    }
+export function loadAuditConfig(
+  rootDir: string,
+  onWarning: (message: string) => void = () => undefined,
+): AuditConfig {
+  const path = join(rootDir, ".dcgp", "audit.config.json");
+  if (!existsSync(path)) return {};
+  try {
+    return normalizeConfig(JSON.parse(readFileSync(path, "utf8")) as unknown);
+  } catch {
+    // Corrupt config: defaults rather than a crash, but never silently.
+    onWarning("Ignored .dcgp/audit.config.json: not valid JSON. Using defaults.");
+    return {};
   }
-  return {};
 }
 
 function normalizeConfig(raw: unknown): AuditConfig {

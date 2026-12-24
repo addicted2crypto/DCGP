@@ -49,6 +49,8 @@ export const predictableRandomnessRule: Rule = {
       MATH_RANDOM_RE.lastIndex = 0;
       let m: RegExpExecArray | null;
       while ((m = MATH_RANDOM_RE.exec(line)) !== null) {
+        if (/^\s*(?:\/\/|\*|\/\*)/.test(line)) continue;
+        if (/\bkey=\{[^}]*$/.test(line.slice(0, m.index))) continue; // React list key
         if (looksSecurityContext(lines, i, line, m.index)) {
           findings.push({
             ruleId: "predictable-randomness",

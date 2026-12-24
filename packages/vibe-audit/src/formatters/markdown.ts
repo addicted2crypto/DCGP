@@ -3,6 +3,8 @@
  */
 
 import type { AuditReport, Severity } from "../types";
+import { RULE_META } from "../rules/meta";
+import { scopeNotes } from "./notes";
 
 const SEVERITY_BADGE: Readonly<Record<Severity, string>> = {
   info: "INFO",
@@ -23,7 +25,7 @@ export function formatMarkdown(report: AuditReport): string {
   lines.push("");
 
   if (report.findings.length === 0) {
-    lines.push("No findings. Clean scan.");
+    lines.push("No findings.", "", "## Scope", "", ...scopeNotes(report).map((n) => `- ${cell(n)}`));
     return lines.join("\n");
   }
 
@@ -32,9 +34,14 @@ export function formatMarkdown(report: AuditReport): string {
   lines.push("| Severity | Rule | Location | Message |");
   lines.push("|---|---|---|---|");
   for (const f of report.findings) {
-    const loc = `\`${f.file}:${f.line}:${f.col}\``;
-    const safeMsg = f.message.replace(/\|/g, "\\|");
-    lines.push(`| ${SEVERITY_BADGE[f.severity]} | \`${f.ruleId}\` | ${loc} | ${safeMsg} |`);
+    const loc = `\`${f.file.replace(/[`|]/g, "?")}:${f.line}:${f.col}\``;
+    lines.push(`| ${SEVERITY_BADGE[f.severity]} | \`${f.ruleId}\` | ${loc} | ${cell(f.message)} |`);
+  }
+  lines.push("", "## How to fix", "");
+  for (const id of new Set(report.findings.map((f) => f.ruleId))) {
+    const meta = RULE_META[id];
+    const refs = meta.standards.length > 0 ? ` (${meta.standards.join(", ")})` : "";
+    lines.push(`- **${id}**${refs}: ${meta.fix}`);
   }
   lines.push("");
   lines.push("## Counts");
@@ -45,5 +52,11 @@ export function formatMarkdown(report: AuditReport): string {
       `\n- warn: ${s.bySeverity.warn ?? 0}` +
       `\n- info: ${s.bySeverity.info ?? 0}`,
   );
+  lines.push("", "## Scope", "", ...scopeNotes(report).map((n) => `- ${cell(n)}`));
   return lines.join("\n");
+}
+
+/** Text from the scanned repo must not break the table or inject markup. */
+function cell(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 }

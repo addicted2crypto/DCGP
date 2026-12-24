@@ -8,17 +8,27 @@
  */
 
 import { readdirSync, lstatSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join, relative, sep } from "node:path";
 import { ALWAYS_IGNORE } from "@dcgp/core";
+import { isAuditFile } from "./file-kinds";
+import { matchesGlobLite } from "./glob";
+
+/** Core skips .vscode, but its tasks.json can auto-run commands on open. */
+const IGNORED_DIRS = new Set(ALWAYS_IGNORE.filter((d) => d !== ".vscode"));
 
 const MAX_DEPTH = 16;
 const MAX_FILES = 50_000;
 
 export interface WalkOptions {
-  /** Allowed file extensions (with leading dot). */
-  readonly extensions: readonly string[];
-  /** Glob-like substrings to exclude. Simple substring match for v1. */
+  /**
+   * Suffixes (".ts") or globs ("src/**") to include. Omit to scan every file
+   * type the rules understand.
+   */
+  readonly extensions?: readonly string[];
+  /** Globs, or plain substrings when the pattern has no wildcard. */
   readonly exclude?: readonly string[];
+  /** Called when the walk could not cover something. */
+  readonly onWarning?: (message: string) => void;
 }
 
 const DEFAULT_EXTENSIONS: readonly string[] = [
@@ -36,25 +46,34 @@ const DEFAULT_EXTENSIONS: readonly string[] = [
  */
 export function* walkSourceFiles(
   root: string,
-  options: WalkOptions = { extensions: DEFAULT_EXTENSIONS },
+  options: WalkOptions = {},
 ): Generator<string> {
   let count = 0;
   const exclude = options.exclude ?? [];
+  const warn = options.onWarning ?? (() => undefined);
+  let capped = false;
 
   function* walk(dir: string, depth: number): Generator<string> {
-    if (depth > MAX_DEPTH) return;
-    if (count >= MAX_FILES) return;
+    if (depth > MAX_DEPTH) {
+      warn(`Not scanned (deeper than ${MAX_DEPTH} levels): ${dir}`);
+      return;
+    }
 
     let entries: string[];
     try {
       entries = readdirSync(dir);
     } catch {
+      warn(`Not scanned (unreadable directory): ${dir}`);
       return;
     }
 
     for (const entry of entries) {
-      if (count >= MAX_FILES) return;
-      if (ALWAYS_IGNORE.includes(entry)) continue;
+      if (count >= MAX_FILES) {
+        if (!capped) warn(`Stopped after ${MAX_FILES} files; the rest were not scanned.`);
+        capped = true;
+        return;
+      }
+      if (IGNORED_DIRS.has(entry)) continue;
 
       const abs = join(dir, entry);
       let info;
@@ -68,8 +87,8 @@ export function* walkSourceFiles(
       if (info.isDirectory()) {
         yield* walk(abs, depth + 1);
       } else if (info.isFile()) {
-        if (!hasAllowedExtension(entry, options.extensions)) continue;
-        const rel = abs.slice(root.length + 1).split(sep).join("/");
+        const rel = relative(root, abs).split(sep).join("/");
+        if (!isIncluded(rel, options.extensions)) continue;
         if (isExcluded(rel, exclude)) continue;
         count += 1;
         yield rel;
@@ -80,17 +99,14 @@ export function* walkSourceFiles(
   yield* walk(root, 0);
 }
 
-function hasAllowedExtension(entry: string, extensions: readonly string[]): boolean {
-  for (const ext of extensions) {
-    if (entry.endsWith(ext)) return true;
-  }
-  return false;
+function isIncluded(rel: string, include: readonly string[] | undefined): boolean {
+  if (include === undefined) return isAuditFile(rel);
+  return include.some((p) => (p.includes("*") ? matchesGlobLite(rel, p) : rel.endsWith(p)));
 }
 
 function isExcluded(rel: string, exclude: readonly string[]): boolean {
   for (const pattern of exclude) {
-    // v1: substring match. Globs come in v2 with proper minimatch.
-    if (rel.includes(pattern)) return true;
+    if (pattern.includes("*") ? matchesGlobLite(rel, pattern) : rel.includes(pattern)) return true;
   }
   return false;
 }

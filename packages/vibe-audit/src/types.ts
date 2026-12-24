@@ -18,7 +18,21 @@ export type RuleId =
   | "test-theater"
   | "predictable-randomness"
   | "regex-redos-risk"
-  | "comment-density-imbalance";
+  | "comment-density-imbalance"
+  | "client-exposed-secret"
+  | "env-file-exposed"
+  | "supabase-rls"
+  | "firebase-open-rules"
+  | "missing-auth"
+  | "unverified-webhook"
+  | "sql-injection"
+  | "untrusted-input-sink"
+  | "unsafe-html-or-eval"
+  | "insecure-config"
+  | "agent-config-risk"
+  | "supply-chain-risk"
+  | "vulnerable-dependency"
+  | "suspicious-package";
 
 /**
  * One finding from one rule applied to one file. File paths are repository-
@@ -31,7 +45,10 @@ export interface Finding {
   readonly file: string;
   readonly line: number;
   readonly col: number;
-  /** The matched text or short context excerpt. */
+  /**
+   * The matched text or short context excerpt. The runner redacts secrets and
+   * strips control characters. Still untrusted text from the scanned repo.
+   */
   readonly snippet: string;
 }
 
@@ -70,6 +87,16 @@ export interface IgnoreDirective {
   readonly line: number;
 }
 
+/** Inputs for a project-level rule: needs several files to reach a verdict. */
+export interface ProjectContext {
+  /** Sources of every file the rule asked for via `wants`, sorted by path. */
+  readonly files: ReadonlyMap<string, string>;
+  /** Paths in the git index, or null when unknown (no repo / unreadable). */
+  readonly trackedFiles: ReadonlySet<string> | null;
+  /** True when a repository-relative path exists on disk. */
+  exists(rel: string): boolean;
+}
+
 /** A rule definition. Most rules need only `regex`; AST rules also set `ast`. */
 export interface Rule {
   readonly id: RuleId;
@@ -85,6 +112,11 @@ export interface Rule {
    * findings the regex pass cannot see; should NOT duplicate regex findings.
    */
   ast?(ctx: RuleContext): readonly Finding[];
+  /** Which files the per-file detectors see. Default: JS/TS sources only. */
+  appliesTo?(file: string): boolean;
+  /** Project-level detector; receives the files selected by `wants`. */
+  project?(ctx: ProjectContext): readonly Finding[];
+  wants?(file: string): boolean;
 }
 
 /** Inputs to the top-level auditor. */
@@ -107,6 +139,18 @@ export interface AuditOptions {
    * Default: none.
    */
   readonly exclude?: readonly string[];
+  /** Run only security rules, skipping code-quality rules. Default: false. */
+  readonly securityOnly?: boolean;
+  /**
+   * Ignore the scanned repo's own audit config and ignore comments. Use when
+   * auditing code you do not trust: it could otherwise hide its findings.
+   */
+  readonly untrusted?: boolean;
+  /**
+   * Query osv.dev and registry.npmjs.org. Sends dependency names and versions
+   * (never source code). Default: false, the audit makes no network calls.
+   */
+  readonly online?: boolean;
 }
 
 /** Audit run result. */
@@ -119,6 +163,14 @@ export interface AuditReport {
     readonly elapsedMs: number;
     readonly bySeverity: Readonly<Record<Severity, number>>;
     readonly byRule: Readonly<Partial<Record<RuleId, number>>>;
+    /** Findings hidden by the repo's own ignore comments. */
+    readonly suppressed?: number;
+    /** Rules the repo's own config turned off for the whole scan. */
+    readonly disabledRules?: readonly RuleId[];
+    /** Anything not checked: skipped files, rule crashes, network failures. */
+    readonly warnings?: readonly string[];
+    /** False when part of the requested audit could not be completed. */
+    readonly complete?: boolean;
   };
 }
 

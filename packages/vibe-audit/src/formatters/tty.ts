@@ -4,6 +4,8 @@
  */
 
 import type { AuditReport, Severity } from "../types";
+import { RULE_META } from "../rules/meta";
+import { scopeNotes } from "./notes";
 
 const SEVERITY_LABEL: Readonly<Record<Severity, string>> = {
   info: "info ",
@@ -14,14 +16,18 @@ const SEVERITY_LABEL: Readonly<Record<Severity, string>> = {
 
 export function formatTty(report: AuditReport): string {
   const lines: string[] = [];
+  const explained = new Set<string>(); // print each fix once, not per finding
   for (const f of report.findings) {
     lines.push(
       `${f.file}:${f.line}:${f.col}  [${SEVERITY_LABEL[f.severity]}]  ${f.ruleId}: ${f.message}`,
     );
     if (f.snippet.length > 0) lines.push(`    | ${f.snippet}`);
+    if (!explained.has(f.ruleId)) lines.push(`    fix: ${RULE_META[f.ruleId].fix}`);
+    explained.add(f.ruleId);
   }
   lines.push("");
   lines.push(formatStats(report));
+  for (const note of scopeNotes(report)) lines.push(note);
   return lines.join("\n");
 }
 

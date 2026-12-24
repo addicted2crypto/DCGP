@@ -96,3 +96,42 @@ describe("dcgp CLI", () => {
     expect(stdout).toContain("Scaffolded");
   });
 });
+
+describe("dcgp audit", () => {
+  function app(): string {
+    const dir = mkdtempSync(join(tmpdir(), "dcgp-audit-"));
+    writeFileSync(join(dir, "a.ts"), "new Agent({ rejectUnauthorized: false });\n");
+    return dir;
+  }
+
+  it("does not mistake a flag value for the directory", () => {
+    const { code, stdout } = runCli(["audit", "--format", "json"], { cwd: app() });
+    const report = JSON.parse(stdout) as { stats: { filesScanned: number }; findings: unknown[] };
+    expect(code).toBe(0);
+    expect(report.stats.filesScanned).toBe(1);
+    expect(report.findings).toHaveLength(1);
+  });
+
+  it("exits 2, not 0, on a bad directory, format, option or missing value", () => {
+    const dir = app();
+    expect(runCli(["audit", join(dir, "nope")]).code).toBe(2);
+    expect(runCli(["audit", dir, "--format", "xml"]).code).toBe(2);
+    expect(runCli(["audit", dir, "--fail-onn", "error"]).code).toBe(2);
+    expect(runCli(["audit", dir, "--fail-on"]).code).toBe(2);
+  });
+
+  it("--fail-on gates on findings and on an incomplete scan", () => {
+    const empty = mkdtempSync(join(tmpdir(), "dcgp-audit-"));
+    expect(runCli(["audit", app(), "--fail-on", "error"]).code).toBe(1);
+    expect(runCli(["audit", app(), "--fail-on", "critical"]).code).toBe(0);
+    expect(runCli(["audit", empty, "--fail-on", "critical"]).code).toBe(2);
+  });
+
+  it("--output writes the report and --list-rules shows the mapping", () => {
+    const dir = app();
+    const out = join(dir, "report.sarif");
+    expect(runCli(["audit", dir, "--format", "sarif", "--output", out]).code).toBe(0);
+    expect(existsSync(out)).toBe(true);
+    expect(runCli(["audit", "--list-rules"]).stdout).toContain("OWASP-A01:2025");
+  });
+});
