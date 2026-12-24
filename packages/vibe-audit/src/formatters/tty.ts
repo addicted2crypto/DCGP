@@ -17,6 +17,11 @@ const SEVERITY_LABEL: Readonly<Record<Severity, string>> = {
 export function formatTty(report: AuditReport): string {
   const lines: string[] = [];
   const explained = new Set<string>(); // print each fix once, not per finding
+  for (const p of report.attackPaths ?? []) {
+    lines.push(`ATTACK PATH [${SEVERITY_LABEL[p.severity]}]  ${p.title}`);
+    p.steps.forEach((s, i) => lines.push(`    ${i + 1}. ${s}`));
+    lines.push(`    see: ${p.evidence.join(", ")}`, `    break it: ${p.breakIt}`, "");
+  }
   for (const f of report.findings) {
     lines.push(
       `${f.file}:${f.line}:${f.col}  [${SEVERITY_LABEL[f.severity]}]  ${f.ruleId}: ${f.message}`,

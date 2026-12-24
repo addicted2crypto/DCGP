@@ -30,6 +30,10 @@ import { matchesGlobLite } from "./glob";
 import { isLockOrManifest, runOnlineChecks } from "./online";
 import { RULE_META } from "./rules/meta";
 import { safeText } from "./redact";
+import { findAttackPaths } from "./attack-paths";
+import { withoutBaseline } from "./baseline";
+import { scanHistory, secretId } from "./history";
+import { detectSecrets } from "./rules/hardcoded-credentials";
 
 /**
  * Maximum file size we will read in bytes. Files larger than this are
@@ -43,6 +47,8 @@ const MAX_LINE_LENGTH = 20_000;
 const LONG_LINE_RULES: ReadonlySet<RuleId> = new Set<RuleId>([
   "hardcoded-credentials",
   "supply-chain-risk",
+  "agent-config-risk", // a long line must not be a way to hide from these
+  "credential-harvesting",
 ]);
 
 export const SEVERITY_ORDER: Readonly<Record<Severity, number>> = {
@@ -51,6 +57,53 @@ export const SEVERITY_ORDER: Readonly<Record<Severity, number>> = {
   error: 2,
   critical: 3,
 };
+
+/**
+ * Run the per-file rules on one source text. Shared by the workspace audit
+ * and `dcgp guard`, so an edit is judged by exactly the same rules.
+ */
+export function scanSource(
+  rules: readonly Rule[],
+  file: string,
+  source: string,
+  opts: {
+    readonly ts?: ReturnType<typeof tryLoadTypeScript>;
+    readonly onFinding: (f: Finding, fromAst: boolean) => void;
+    readonly onWarning?: (message: string) => void;
+    readonly onError: (message: string) => void;
+  },
+): void {
+  const applicable = rules.filter((r) => (r.appliesTo ?? isJsTs)(file));
+  if (applicable.length === 0) return;
+  const minified = /\.min\.[cm]?js$/.test(file);
+  const generated = minified || hasLineLongerThan(source, MAX_LINE_LENGTH);
+  if (generated && !minified && applicable.some((r) => !LONG_LINE_RULES.has(r.id))) {
+    opts.onWarning?.(`Only secret and malware checks ran on ${file}: it has extremely long lines.`);
+  }
+  const ts = opts.ts ?? null;
+  let tsAst: TsAstHandle | null = null;
+  if (ts !== null && !generated && isJsTs(file) && applicable.some((r) => r.ast !== undefined)) {
+    tsAst = { sourceFile: parseSourceFile(ts, file, source), ts };
+  }
+  const ctx = { file, source, tsAst, ignoreDirectives: parseIgnoreDirectives(source) };
+  for (const rule of applicable) {
+    if (generated && !LONG_LINE_RULES.has(rule.id)) continue;
+    try {
+      for (const f of rule.regex(ctx)) opts.onFinding(f, false);
+      if (rule.ast !== undefined && tsAst !== null) {
+        for (const f of rule.ast(ctx)) opts.onFinding(f, true);
+      }
+    } catch (err) {
+      // A rule throwing must never abort the audit, nor pass as "clean".
+      opts.onError(`Rule ${rule.id} failed on ${file}: ${errorText(err)}`);
+    }
+  }
+}
+
+/** Redact secrets and strip unprintable text before a finding leaves here. */
+export function cleanFinding(f: Finding): Finding {
+  return { ...f, message: safeText(f.message), snippet: safeText(f.snippet).slice(0, 160) };
+}
 
 export async function auditWorkspace(
   rules: readonly Rule[],
@@ -84,6 +137,7 @@ export async function auditWorkspace(
   const findings: Finding[] = [];
   const seen = new Set<string>();
   const directivesByFile = new Map<string, readonly IgnoreDirective[]>();
+  const currentSecrets = new Set<string>();
   let suppressed = 0;
   let filesScanned = 0;
 
@@ -101,7 +155,7 @@ export async function auditWorkspace(
     const lineKey = `${f.ruleId}|${f.file}|${f.line}`;
     if (dedupeByLine && seen.has(lineKey)) return;
     seen.add(lineKey);
-    findings.push({ ...f, message: safeText(f.message), snippet: safeText(f.snippet).slice(0, 160) });
+    findings.push(cleanFinding(f));
   };
 
   const projectRules = enabledRules.filter((r) => r.project !== undefined);
@@ -137,33 +191,17 @@ export async function auditWorkspace(
       if (r.wants?.(rel) === true) projectFiles.get(r)?.set(rel, source);
     }
 
-    const applicable = enabledRules.filter((r) => (r.appliesTo ?? isJsTs)(rel));
-    if (applicable.length === 0) continue;
-
-    const generated = /\.min\.[cm]?js$/.test(rel) || hasLineLongerThan(source, MAX_LINE_LENGTH);
-    let tsAst: TsAstHandle | null = null;
-    if (ts !== null && !generated && isJsTs(rel) && applicable.some((r) => r.ast !== undefined)) {
-      tsAst = { sourceFile: parseSourceFile(ts, rel, source), ts };
-    }
-
-    const ctx = {
-      file: rel,
-      source,
-      tsAst,
-      ignoreDirectives: directivesByFile.get(rel) ?? [],
-    };
-    for (const rule of applicable) {
-      if (generated && !LONG_LINE_RULES.has(rule.id)) continue;
-      try {
-        for (const f of rule.regex(ctx)) report(f);
-        if (rule.ast !== undefined && tsAst !== null) {
-          for (const f of rule.ast(ctx)) report(f, true);
-        }
-      } catch (err) {
-        // A rule throwing must never abort the audit, nor pass as "clean".
-        incomplete(`Rule ${rule.id} failed on ${rel}: ${errorText(err)}`);
+    if (options.history === true) {
+      for (const line of source.split("\n")) {
+        for (const d of detectSecrets(line, rel, source)) currentSecrets.add(secretId(d.raw));
       }
     }
+    scanSource(enabledRules, rel, source, {
+      ts,
+      onFinding: report,
+      onWarning: (message) => warnings.push(message),
+      onError: incomplete,
+    });
   }
 
   const trackedFiles = projectRules.length > 0 ? readTrackedFiles(dir) : null;
@@ -183,10 +221,21 @@ export async function auditWorkspace(
     online.warnings.forEach(incomplete);
   }
 
+  if (options.history === true) {
+    if (untrusted) {
+      incomplete("Git history was not checked: running git inside an untrusted repo is unsafe.");
+    } else {
+      const history = await scanHistory(dir, currentSecrets);
+      for (const f of history.findings) findings.push(cleanFinding(f));
+      history.warnings.forEach(incomplete);
+    }
+  }
+
   if (filesScanned === 0) incomplete("No scannable files found. This is not a clean result.");
 
   const min = options.minSeverity;
-  const filtered = findings
+  const { fresh, baselined } = withoutBaseline(findings, options.baseline ?? { version: 1, fingerprints: {} });
+  const filtered = fresh
     .filter((f) => min === undefined || SEVERITY_ORDER[f.severity] >= SEVERITY_ORDER[min])
     .sort(
       (a, b) =>
@@ -198,6 +247,7 @@ export async function auditWorkspace(
 
   return {
     findings: filtered,
+    attackPaths: findAttackPaths(filtered),
     stats: {
       filesScanned,
       rulesRun: enabledRules.length,
@@ -206,6 +256,7 @@ export async function auditWorkspace(
       bySeverity: countBy(filtered, (f) => f.severity),
       byRule: countBy(filtered, (f) => f.ruleId),
       suppressed,
+      baselined,
       disabledRules: config.disabled ?? [],
       warnings: warnings.map(safeText),
       complete,

@@ -9,6 +9,7 @@
 import type { Finding, Rule, RuleContext } from "../types";
 import { isJsTs, isTest } from "../file-kinds";
 import { findingAt } from "./scan";
+import { isUnmeteredModelEndpoint } from "./ai-app";
 
 const ROUTE = /(?:^|\/)app\/(?:.*\/)?route\.[jt]sx?$|(?:^|\/)pages\/api\/.*\.[jt]sx?$/;
 const MUTATING_EXPORT =
@@ -17,6 +18,12 @@ const AUTH_EVIDENCE =
   /\b(?:auth|getAuth|getServerSession|getSession|getUser|getClaims|getToken|currentUser|userId|isAuthenticated|isAdmin|authorization|jwtVerify|constructEvent|timingSafeEqual|\w*_SECRET|x-api-key|(?:require|assert|ensure|check|with|validate|verify|authenticate|protected)(?:Auth|User|Session|Admin|Token|Request|Signature|Login|Role|Permission|Procedure|ApiKey)\w*)\b/i;
 /** Endpoints that are public because they establish the session. */
 const PUBLIC_BY_DESIGN = /\/(?:auth|login|logout|signin|sign-in|signup|sign-up|register|callback|health|healthz)\b/i;
+
+/** A Next.js route, API route or Supabase edge function with no auth in sight. */
+export function isOpenEntryPoint(file: string, source: string): boolean {
+  const isEntry = ROUTE.test(file) || /(?:^|\/)supabase\/functions\/[^/]+\/index\.ts$/.test(file);
+  return isEntry && !PUBLIC_BY_DESIGN.test(file) && !/webhook/i.test(file) && !AUTH_EVIDENCE.test(source);
+}
 
 export const missingAuthRule: Rule = {
   id: "missing-auth",
@@ -27,6 +34,7 @@ export const missingAuthRule: Rule = {
   regex(ctx: RuleContext): readonly Finding[] {
     const { file, source } = ctx;
     if (AUTH_EVIDENCE.test(source)) return [];
+    if (isUnmeteredModelEndpoint(file, source)) return []; // ai-endpoint-abuse says it better
     const isRoute = ROUTE.test(file);
 
     if (isRoute && !PUBLIC_BY_DESIGN.test(file) && !/webhook/i.test(file)) {

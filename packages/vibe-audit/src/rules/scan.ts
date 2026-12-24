@@ -45,11 +45,13 @@ export function scanPatterns(
   file: string,
   source: string,
   patterns: readonly Pattern[],
+  /** Off for Markdown: `#` and `*` start headings and bullets, not comments. */
+  skipComments = true,
 ): Finding[] {
   const out: Finding[] = [];
   for (const p of patterns) {
     for (const m of source.matchAll(p.re)) {
-      if (onCommentLine(source, m.index)) continue;
+      if (skipComments && onCommentLine(source, m.index)) continue;
       out.push(findingAt(ruleId, p.severity, p.message, file, source, m.index));
     }
   }

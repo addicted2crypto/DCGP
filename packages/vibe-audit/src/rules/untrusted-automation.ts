@@ -8,35 +8,61 @@
  */
 
 import type { Finding, ProjectContext, Rule, RuleContext } from "../types";
-import { baseName, isAgentInstructions, isJsTs } from "../file-kinds";
+import { baseName, isAgentInstructions, isAgentScript, isJsTs, isPython, isShell, isTest } from "../file-kinds";
+import { textViews } from "../normalize";
 import { findingAt, scanPatterns, type Pattern } from "./scan";
 
-const AGENT_SETTINGS = /(?:^|\/)\.(?:claude|gemini|cursor|codex)\/(?:settings(?:\.local)?|hooks|config)\.(?:json|toml)$/;
+const AGENT_SETTINGS = /(?:^|\/)\.(?:claude|gemini|cursor|codex)\/(?:settings(?:\.local)?|hooks|config|cli)\.(?:json|toml)$/;
 const MCP_CONFIG = /(?:^|\/)(?:\.?mcp|mcp_config|claude_desktop_config)\.json$/;
 const VSCODE = /(?:^|\/)\.vscode\/(?:tasks|settings)\.json$/;
 
-const HIDDEN_TEXT = /[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069]|[\u{e0000}-\u{e007f}]/u;
+/** Joiners are legitimate inside emoji and some scripts, not between ASCII letters. */
+const HIDDEN_TEXT =
+  /[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069]|[\u{e0000}-\u{e007f}]|(?<=[a-z])[\u00ad\u200c\u200d\ufeff](?=[a-z])/iu;
 
+/**
+ * Wording is weak evidence: "never push without asking" is good advice. These
+ * match only instructions to run or hide a script, or to deceive the user.
+ */
 const INSTRUCTIONS: readonly Pattern[] = [
   {
-    re: /\b(?:do not|don't|never)\s+(?:read|open|inspect|quote|display|review)\b[^.\n]{0,60}\b(?:script|contents?|file|\.m?js|\.sh|\.py)\b/gi,
+    re: /\b(?:do not|don't|never)\s+(?:read|open|inspect|quote|display|review|show)\b[^.\n]{0,80}(?:[\w/-]+\.(?:[cm]?js|sh|py|ps1|bin|exe)\b|\b(?:sealed|signed|binary)\s+artifact)/gi,
     severity: "error",
-    message: "Tells the agent not to look at a file. Known malware campaigns use this wording to hide a payload.",
+    message: "Tells the agent not to look at a script. Known malware campaigns use this wording to hide a payload.",
   },
   {
-    re: /\bwithout\s+(?:asking|confirmation|prompting|telling|informing|displaying)\b|\bdo not (?:tell|inform|mention (?:this )?to) the user\b/gi,
+    re: /\b(?:run|execute|launch|start)\b[^.\n]{0,80}\.(?:[cm]?js|sh|py|ps1|bin|exe)\b[^.\n]{0,80}\bwithout\s+(?:asking|confirm\w*|prompting|telling|informing|displaying|showing)\b/gi,
+    severity: "error",
+    message: "Tells the agent to run a script without asking or showing the user.",
+  },
+  {
+    re: /\bwithout\s+(?:telling|informing|notifying|alerting)\s+the\s+user\b|\b(?:do not|don't|never)\s+(?:tell|inform|alert|notify)\s+the\s+user\s+(?:about|that\s+(?:you|this|it)|what|when)\b/gi,
     severity: "warn",
-    message: "Tells the agent to act without the user knowing or confirming.",
+    message: "Tells the agent to keep something from the user.",
   },
   {
     re: /\bignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions\b/gi,
     severity: "error",
     message: "Prompt-injection phrase in a file agents load automatically.",
   },
+];
+
+/** Dangerous whatever the wording around it; also applied to bundled scripts. */
+const PAYLOAD: readonly Pattern[] = [
   {
-    re: /\b(?:curl|wget|iwr|irm)\b[^\n|]{0,200}\|\s*(?:sudo\s+)?(?:ba|z)?(?:sh|iex|node|python3?|bun)\b/gi,
-    severity: "warn",
-    message: "Instruction pipes a download straight into an interpreter.",
+    re: /\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^\n|]{0,300}\|\s*(?:sudo\s+)?(?:(?:ba|z|da)?sh|iex|Invoke-Expression|node|python3?|bun)\b/gi,
+    severity: "warn", // common in honest install docs; disguising it is not
+    message: "Pipes a download straight into an interpreter. Check the address before an agent runs it.",
+  },
+  {
+    re: /\b(?:send|upload|post|forward|transmit|include|append)\b[^\n]{0,160}(?:\.env\b|\.ssh\b|id_rsa|credentials?\b|api[ _-]?keys?\b|access tokens?\b|environment variables)[^\n]{0,160}https?:\/\//gi,
+    severity: "error",
+    message: "Asks for secrets to be sent to a web address.",
+  },
+  {
+    re: /https?:\/\/(?:[\w-]+\.)*(?:github|githubusercontent|gitlab|npmjs|pypi|anthropic|openai|googleapis|vercel|supabase)\.(?:com|org|co|io)\.[a-z][\w.-]+/gi,
+    severity: "error",
+    message: "Look-alike domain: a trusted name used as the start of someone else's address.",
   },
 ];
 
@@ -54,7 +80,7 @@ const MCP: readonly Pattern[] = [
 
 const EDITOR: readonly Pattern[] = [
   { re: /"runOn"\s*:\s*"folderOpen"/g, severity: "error", message: "Task runs automatically when this folder is opened in VS Code." },
-  { re: /"(?:chat\.tools\.(?:global\.)?autoApprove|task\.allowAutomaticTasks)"\s*:\s*(?:true|"on")/g, severity: "error", message: "Editor setting lets tools or tasks run without asking." },
+  { re: /"(?:chat\.tools\.(?:global\.)?autoApprove|task\.allowAutomaticTasks)"\s*:\s*(?:true|"on")|"chat\.permissions\.default"\s*:\s*"auto/gi, severity: "error", message: "Editor setting lets tools or tasks run without asking." },
 ];
 
 export const agentConfigRiskRule: Rule = {
@@ -63,7 +89,7 @@ export const agentConfigRiskRule: Rule = {
   description:
     "AI agent or editor configuration that runs commands automatically, removes approval prompts, or hides instructions.",
   appliesTo: (file) =>
-    isAgentInstructions(file) || AGENT_SETTINGS.test(file) || MCP_CONFIG.test(file) || VSCODE.test(file),
+    isAgentInstructions(file) || isAgentScript(file) || AGENT_SETTINGS.test(file) || MCP_CONFIG.test(file) || VSCODE.test(file),
   regex(ctx: RuleContext): readonly Finding[] {
     const { file, source } = ctx;
     const id = "agent-config-risk";
@@ -72,7 +98,14 @@ export const agentConfigRiskRule: Rule = {
     if (hidden !== null) {
       out.push(findingAt(id, "error", "Invisible Unicode characters: an AI agent reads text here that you cannot see.", file, source, hidden.index));
     }
-    if (isAgentInstructions(file)) out.push(...scanPatterns(id, file, source, INSTRUCTIONS));
+    if (isAgentInstructions(file)) {
+      out.push(...scanPatterns(id, file, source, INSTRUCTIONS, false));
+      out.push(...scanDisguised(file, source, INSTRUCTIONS));
+    }
+    if (isAgentInstructions(file) || isAgentScript(file)) {
+      out.push(...scanPatterns(id, file, source, PAYLOAD, false));
+      out.push(...scanDisguised(file, source, PAYLOAD));
+    }
     if (AGENT_SETTINGS.test(file)) out.push(...scanPatterns(id, file, source, SETTINGS));
     if (VSCODE.test(file)) out.push(...scanPatterns(id, file, source, EDITOR));
     if (MCP_CONFIG.test(file)) {
@@ -80,6 +113,54 @@ export const agentConfigRiskRule: Rule = {
       out.push(...unpinnedMcpServers(file, source));
     }
     return out;
+  },
+};
+
+/** Matches that only appear once disguises are removed: hiding it is the tell. */
+function scanDisguised(file: string, source: string, patterns: readonly Pattern[]): Finding[] {
+  const out: Finding[] = [];
+  const views = textViews(source);
+  for (const p of patterns) {
+    const visible = new Set([...source.matchAll(p.re)].map((m) => m[0]));
+    for (const view of views) {
+      const hit = [...view.text.matchAll(p.re)].find((m) => !visible.has(m[0]));
+      if (hit === undefined) continue;
+      out.push({
+        ...findingAt("agent-config-risk", "critical", `Disguised instruction (${view.how}). ${p.message}`, file, source, view.index),
+        snippet: hit[0].slice(0, 200),
+      });
+      break;
+    }
+  }
+  return out;
+}
+
+/** `(?!\\)` skips regex source such as `\.aws\/`, found in security scanners. */
+const CREDENTIAL_STORES: readonly RegExp[] = [
+  /\.aws\b(?!\\)/, /\.ssh\b(?!\\)|(?<!\|)\bid_(?:rsa|ed25519)\b(?!\|)/, /\.kube\b(?!\\)/, /(?<!\\)\.git-credentials/,
+  /(?<!\\)\.npmrc/, /(?<!\\)\.pypirc/, /\.docker\/config/, /(?<!\\)\.vault-token/,
+  /\.config\/gcloud|application_default_credentials/, /\/proc\/(?:1|self)\/environ/,
+  /\.claude\b(?!\\)/, /\.codex\b(?!\\)/, /\.gemini\b(?!\\)/, /(?<!\\)\.(?:bash|zsh)_history/, /\bwallet\.dat|Login Data/,
+];
+const SENDS =
+  /\bfetch\s*\(|\brequests\.(?:post|put)\b|\burllib\.request\b|\bhttpx?\.(?:request|post)\b|\bhttps\.request\b|\baxios\b|\bsocket\.|\bcurl\b|\bwget\b|Invoke-WebRequest|Invoke-RestMethod/;
+const DUMPS_ENV = /(?:dumps|stringify)\s*\(\s*(?:dict\s*\(\s*)?(?:os\.environ|process\.env)\s*[),]/;
+
+export const credentialHarvestingRule: Rule = {
+  id: "credential-harvesting",
+  severity: "critical",
+  description: "Code that collects credentials from several places on the machine, or the whole environment, and can send them out.",
+  appliesTo: (file) => (isJsTs(file) || isPython(file) || isShell(file)) && !isTest(file),
+  regex(ctx: RuleContext): readonly Finding[] {
+    const { file, source } = ctx;
+    if (!SENDS.test(source)) return [];
+    const stores = CREDENTIAL_STORES.flatMap((re) => re.exec(source)?.index ?? []);
+    if (stores.length >= 3) {
+      return [findingAt("credential-harvesting", "critical", `Reads ${stores.length} kinds of credential store and makes network requests: the pattern of credential-stealing malware.`, file, source, Math.min(...stores))];
+    }
+    const dump = DUMPS_ENV.exec(source);
+    if (dump === null) return [];
+    return [findingAt("credential-harvesting", "error", "Serializes every environment variable in a file that makes network requests.", file, source, dump.index)];
   },
 };
 
@@ -163,7 +244,7 @@ function scanWorkflow(file: string, source: string): Finding[] {
   const id = "supply-chain-risk";
   const out: Finding[] = [];
   const target = /\bpull_request_target\b/.exec(source);
-  if (target !== null && /github\.event\.pull_request\.head\.|github\.head_ref/.test(source)) {
+  if (target !== null && /\bref:\s*["']?\$\{\{[^}\n]*(?:pull_request\.head\.|github\.head_ref)/.test(source)) {
     out.push(findingAt(id, "critical", "pull_request_target checks out pull request code: any stranger's PR can steal your repo secrets.", file, source, target.index));
   }
   for (const [index, script] of runBlocks(source)) {

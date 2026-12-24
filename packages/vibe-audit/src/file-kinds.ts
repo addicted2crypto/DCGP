@@ -18,17 +18,26 @@ export const isEnvFile = (file: string): boolean =>
 
 /** Instruction files AI coding agents load automatically. */
 export const isAgentInstructions = (file: string): boolean =>
-  /^(?:AGENTS|CLAUDE|GEMINI|SKILL)(?:\.local)?\.md$/i.test(baseName(file)) ||
+  /^(?:AGENTS|CLAUDE|GEMINI|SKILL)(?:\.local|\.override)?\.md$/i.test(baseName(file)) ||
   /^\.(?:cursorrules|clinerules|windsurfrules)$/.test(baseName(file)) ||
   file.endsWith(".mdc") ||
   /(?:^|\/)\.github\/(?:copilot-instructions\.md|instructions\/.*\.md)$/.test(file) ||
-  /(?:^|\/)\.(?:claude|cursor|windsurf|clinerules|opencode)\/.*\.md$/.test(file);
+  /(?:^|\/)(?:\.(?:claude|cursor|windsurf|clinerules|opencode|agents)|skills)\/.*\.(?:md|txt)$/.test(file);
+
+/** Shell scripts, wherever they live. */
+export const isShell = (file: string): boolean => /\.(?:sh|bash|zsh|ps1|bat|cmd)$/.test(file);
+
+/** Scripts shipped inside an agent or skill folder: the agent may run them. */
+export const isAgentScript = (file: string): boolean =>
+  /(?:^|\/)(?:\.(?:claude|cursor|gemini|codex|agents|vscode)|skills)\//.test(file) &&
+  (isShell(file) || isJsTs(file) || isPython(file));
 
 /** Everything the auditor reads. Kept to files at least one rule can use. */
 export function isAuditFile(file: string): boolean {
   return (
     isCode(file) ||
     isAgentInstructions(file) ||
+    isShell(file) ||
     /\.(?:sql|rules|json|jsonc|toml|ya?ml)$/.test(file) ||
     /^(?:\.env.*|\.npmrc|Dockerfile.*|requirements.*\.txt|yarn\.lock|uv\.lock|poetry\.lock)$/.test(
       baseName(file),

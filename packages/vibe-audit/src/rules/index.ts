@@ -13,7 +13,8 @@ import { missingAuthRule, unverifiedWebhookRule } from "./server-endpoints";
 import { sqlInjectionRule, untrustedInputSinkRule, unsafeHtmlOrEvalRule } from "./injection";
 import { commandInjectionRule } from "./command-injection";
 import { insecureConfigRule } from "./insecure-config";
-import { agentConfigRiskRule, supplyChainRiskRule } from "./untrusted-automation";
+import { aiEndpointAbuseRule, llmOutputSinkRule } from "./ai-app";
+import { agentConfigRiskRule, credentialHarvestingRule, supplyChainRiskRule } from "./untrusted-automation";
 import { predictableRandomnessRule } from "./predictable-randomness";
 import { regexRedosRiskRule } from "./regex-redos-risk";
 import { testTheaterRule } from "./test-theater";
@@ -22,6 +23,7 @@ import { stubMarkersRule } from "./stub-markers";
 import { commentDensityRule } from "./comment-density";
 
 export const BUILTIN_RULES: readonly Rule[] = [
+  credentialHarvestingRule,
   hardcodedCredentialsRule,
   clientExposedSecretRule,
   envFileExposedRule,
@@ -29,6 +31,8 @@ export const BUILTIN_RULES: readonly Rule[] = [
   firebaseOpenRulesRule,
   missingAuthRule,
   unverifiedWebhookRule,
+  aiEndpointAbuseRule,
+  llmOutputSinkRule,
   sqlInjectionRule,
   untrustedInputSinkRule,
   unsafeHtmlOrEvalRule,
@@ -45,6 +49,9 @@ export const BUILTIN_RULES: readonly Rule[] = [
 ];
 
 export {
+  aiEndpointAbuseRule,
+  llmOutputSinkRule,
+  credentialHarvestingRule,
   hardcodedCredentialsRule,
   clientExposedSecretRule,
   envFileExposedRule,

@@ -13,9 +13,10 @@ export function scopeNotes(report: AuditReport): string[] {
   if ((s.suppressed ?? 0) > 0) {
     out.push(`Hidden by this repo's own ignore settings: ${s.suppressed}. Use --untrusted to see them.`);
   }
+  if ((s.baselined ?? 0) > 0) out.push(`Already accepted in the baseline, not shown: ${s.baselined}.`);
   if ((s.disabledRules ?? []).length > 0) {
     out.push(`Rules turned off by this repo's config: ${(s.disabledRules ?? []).join(", ")}. Use --untrusted to run them.`);
   }
-  out.push("Static checks only. Not tested: whether auth checks are correct, business logic, live deployment, git history.");
+  out.push("Static checks only. Not tested: whether auth checks are correct, business logic, live deployment, and git history unless --history was used.");
   return out;
 }

@@ -46,13 +46,28 @@ export function tryLoadTypeScript(): TypeScriptModule | null {
   if (cached !== undefined) return cached;
   try {
     const require = createRequire(import.meta.url);
-    const ts = require("typescript") as TypeScriptModule;
-    cached = ts;
-    return ts;
+    cached = asCompilerApi(require("typescript"));
+    return cached;
   } catch {
     cached = null;
     return null;
   }
+}
+
+/**
+ * Newer TypeScript releases can install without the classic JavaScript
+ * compiler API. Treat those as "not installed" and use the regex rules.
+ */
+export function asCompilerApi(mod: unknown): TypeScriptModule | null {
+  const ts = mod as Partial<TypeScriptModule> | null | undefined;
+  const usable =
+    typeof ts?.createSourceFile === "function" &&
+    typeof ts.forEachChild === "function" &&
+    typeof ts.isAsExpression === "function" &&
+    typeof ts.isVariableDeclaration === "function" &&
+    ts.SyntaxKind !== undefined &&
+    ts.ScriptTarget !== undefined;
+  return usable ? (ts as TypeScriptModule) : null;
 }
 
 /**

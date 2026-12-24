@@ -29,6 +29,15 @@ export function formatMarkdown(report: AuditReport): string {
     return lines.join("\n");
   }
 
+  if ((report.attackPaths ?? []).length > 0) {
+    lines.push("## Fix first: attack paths", "");
+    for (const p of report.attackPaths ?? []) {
+      lines.push(`### ${SEVERITY_BADGE[p.severity]}: ${cell(p.title)}`, "");
+      p.steps.forEach((s, i) => lines.push(`${i + 1}. ${cell(s)}`));
+      lines.push("", `Break it: ${cell(p.breakIt)}`, "", `Evidence: ${p.evidence.map(cell).join("; ")}`, "");
+    }
+  }
+
   lines.push("## Findings");
   lines.push("");
   lines.push("| Severity | Rule | Location | Message |");

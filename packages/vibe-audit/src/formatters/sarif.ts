@@ -6,7 +6,7 @@
  */
 
 import type { AuditReport, Severity } from "../types";
-import { createHash } from "node:crypto";
+import { fingerprint } from "../baseline";
 import { BUILTIN_RULES } from "../rules";
 import { RULE_META } from "../rules/meta";
 import type { RuleId } from "../types";
@@ -76,10 +76,7 @@ export function formatSarif(report: AuditReport): string {
           message: { text: f.message },
           // Line numbers move; rule + file + matched text identifies an alert.
           partialFingerprints: {
-            "dcgpFinding/v1": createHash("sha256")
-              .update(`${f.ruleId}|${f.file}|${f.snippet}`)
-              .digest("hex")
-              .slice(0, 32),
+            "dcgpFinding/v1": fingerprint(f),
           },
           locations: [
             {

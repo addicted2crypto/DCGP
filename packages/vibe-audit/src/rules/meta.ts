@@ -92,7 +92,7 @@ export const RULE_META: Readonly<Record<RuleId, RuleMeta>> = {
   "agent-config-risk": {
     category: "security",
     confidence: "medium",
-    standards: ["CWE-829", "ASI01", "ASI04"],
+    standards: ["CWE-829", "ASI01", "ASI04", "LLM01:2026"],
     fix: "Read the referenced command or text before opening this repo in an AI agent or trusting the workspace. Remove anything you did not add.",
   },
   "supply-chain-risk": {
@@ -100,6 +100,24 @@ export const RULE_META: Readonly<Record<RuleId, RuleMeta>> = {
     confidence: "medium",
     standards: ["CWE-1357", "OWASP-A03:2025"],
     fix: "Pin versions, commit a lockfile, install with a release cooldown (pnpm minimumReleaseAge), and pin third-party CI actions to a commit SHA.",
+  },
+  "ai-endpoint-abuse": {
+    category: "security",
+    confidence: "medium",
+    standards: ["CWE-770", "LLM06:2026", "OWASP-A06:2025"],
+    fix: "Require a login or bot check, rate limit per user and per IP, cap output tokens, and set a hard spending limit with your AI provider.",
+  },
+  "llm-output-sink": {
+    category: "security",
+    confidence: "medium",
+    standards: ["CWE-94", "CWE-79", "LLM10:2026", "ASI05"],
+    fix: "Treat model output like user input. Parse it into a strict schema, choose from an allowlist of actions, and never execute or render it directly.",
+  },
+  "credential-harvesting": {
+    category: "security",
+    confidence: "medium",
+    standards: ["CWE-506", "OWASP-A03:2025"],
+    fix: "Do not run this code. If you already did, rotate cloud, git, npm and AI provider credentials on that machine.",
   },
   "vulnerable-dependency": {
     category: "security",

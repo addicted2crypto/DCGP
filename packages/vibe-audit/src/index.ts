@@ -10,6 +10,11 @@
  */
 
 export { auditWorkspace, MAX_FILE_SIZE_BYTES } from "./runner";
+export { reviewEdit, type EditVerdict, type ProposedEdit } from "./guard";
+export { createBaseline, parseBaseline } from "./baseline";
+export { findAttackPaths } from "./attack-paths";
+export { formatHtml } from "./formatters/html";
+export { formatFixPrompt } from "./formatters/fix-prompt";
 export { BUILTIN_RULES } from "./rules";
 export { RULE_META, type RuleMeta } from "./rules/meta";
 export { redactSecrets } from "./redact";
@@ -32,6 +37,8 @@ export type {
   AuditOptions,
   AuditReport,
   AuditConfig,
+  AttackPath,
+  Baseline,
   IgnoreDirective,
   TsAstHandle,
 } from "./types";

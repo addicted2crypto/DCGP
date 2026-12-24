@@ -64,9 +64,9 @@ jobs:
         if: env.NPM_TOKEN == ''
         uses: changesets/action@v2
         with:
-          version: pnpm changeset version
-          commit: 'chore: release'
-          title: 'chore: release'
+          version-script: pnpm changeset version
+          commit-message: 'chore: release'
+          pr-title: 'chore: release'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -76,10 +76,10 @@ jobs:
         id: changesets
         uses: changesets/action@v2
         with:
-          version: pnpm changeset version
-          publish: pnpm changeset publish
-          commit: 'chore: release'
-          title: 'chore: release'
+          version-script: pnpm changeset version
+          publish-script: pnpm changeset publish
+          commit-message: 'chore: release'
+          pr-title: 'chore: release'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

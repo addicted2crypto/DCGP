@@ -9,7 +9,7 @@
 
 DCGP is a closed-loop governance layer that eliminates context decay and hallucinations in long-running LLM sessions. It monitors context health per turn and orchestrates interventions, predicting degradation before the model begins to hallucinate.
 
-DCGP also ships **[`@dcgp/vibe-audit`](./packages/vibe-audit/README.md)**, a local security and quality audit for AI-built ("vibe-coded") apps. `dcgp audit` runs 20 rules covering leaked secrets, Supabase and Firebase access rules, missing auth, injection, unsafe config, malicious agent and editor config, supply chain risk and code quality. It is offline by default; `--online` adds live dependency checks against osv.dev and npm. Runtime governance via the 7-step loop; static governance via `dcgp audit`.
+DCGP also ships **[`@dcgp/vibe-audit`](./packages/vibe-audit/README.md)**, a local security and quality audit for AI-built ("vibe-coded") apps. `dcgp audit` runs 23 rules covering leaked secrets, Supabase and Firebase access rules, missing auth, injection, AI endpoint abuse, malicious agent and skill files, supply chain risk and code quality, and shows how findings combine into attack paths. `dcgp guard` applies the same rules live: it blocks an AI agent's edit before a new vulnerability is written. It is offline by default; `--online` adds live dependency checks against osv.dev and npm. Runtime governance via the 7-step loop; static governance via `dcgp audit`.
 
 **Live state of this repo is defined by `./scripts/verify-dcgp.sh`.** It is the single source of truth for what is implemented. The prose below describes intent; the script enforces reality.
 

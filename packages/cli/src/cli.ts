@@ -13,11 +13,13 @@
  *   dcgp init [dir]           Scaffold .dcgp/ with starter template
  *   dcgp entropy              Explain EntropyMonitor scoring model
  *   dcgp audit [dir]          Static-analysis audit for vibe-coded flaws
+ *   dcgp guard                Claude Code hook: block edits that add security flaws
  *   dcgp help                 Show this help
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   ContextInjector,
@@ -35,17 +37,23 @@ import {
   auditWorkspace,
   BUILTIN_RULES,
   RULE_META,
+  createBaseline,
+  parseBaseline,
+  formatFixPrompt,
+  formatHtml,
   formatJson,
   formatTty,
   formatMarkdown,
   formatSarif,
+  type Baseline,
   type RuleId,
   type Severity,
 } from "@dcgp/vibe-audit";
+import { guardSettings, runGuard } from "./guard-command";
 
-const AUDIT_VALUE_FLAGS: readonly string[] = ["--rule", "--severity", "--format", "--fail-on", "--output"];
-const AUDIT_SWITCHES: readonly string[] = ["--no-ts", "--security", "--untrusted", "--online", "--list-rules"];
-const AUDIT_FORMATS: readonly string[] = ["tty", "json", "markdown", "sarif"];
+const AUDIT_VALUE_FLAGS: readonly string[] = ["--rule", "--severity", "--format", "--fail-on", "--output", "--baseline", "--write-baseline"];
+const AUDIT_SWITCHES: readonly string[] = ["--no-ts", "--security", "--untrusted", "--online", "--history", "--list-rules"];
+const AUDIT_FORMATS: readonly string[] = ["tty", "json", "markdown", "sarif", "html", "fix-prompt"];
 
 async function run(): Promise<number> {
   const [command, ...args] = process.argv.slice(2);
@@ -74,6 +82,8 @@ async function run(): Promise<number> {
       return cmdEntropy();
     case "audit":
       return cmdAudit(positional[0], args);
+    case "guard":
+      return cmdGuard(args);
     case "help":
     case "-h":
     case "--help":
@@ -283,15 +293,20 @@ function cmdHelp(code = 0): number {
   out.write(`    --security           Security rules only (skip code-quality rules)\n`);
   out.write(`    --online             Also check dependencies against osv.dev and npm\n`);
   out.write(`                         (sends package names and versions, never code)\n`);
+  out.write(`    --history            Also search every git commit for secrets\n`);
   out.write(`    --untrusted          Auditing someone else's code: ignore its own\n`);
   out.write(`                         audit config and ignore comments\n`);
   out.write(`    --output <file>      Write the report to a file\n`);
   out.write(`    --list-rules         Show every rule and what it maps to\n`);
   out.write(`    --rule <id>          Run a single rule\n`);
   out.write(`    --severity <level>   Drop findings below level (info|warn|error|critical)\n`);
-  out.write(`    --format <fmt>       Output: tty (default) | json | markdown | sarif\n`);
+  out.write(`    --format <fmt>       Output: tty (default) | json | markdown | sarif | html |\n`);
+  out.write(`                         fix-prompt (a brief for your AI agent)\n`);
+  out.write(`    --write-baseline <f> Accept today's findings\n`);
+  out.write(`    --baseline <f>       Report only findings that are new since then\n`);
   out.write(`    --fail-on <level>    Exit 1 on findings at or above level, 2 if incomplete\n`);
   out.write(`    --no-ts              Force regex-only mode (skip TS AST detection)\n`);
+  out.write(`  guard --print-config Set up the Claude Code hook that blocks insecure edits\n`);
   out.write(`  help                 Show this help\n`);
   return code;
 }
@@ -319,6 +334,21 @@ function renderTemplate(id: string): string {
     null,
     2,
   );
+}
+
+function cmdGuard(args: readonly string[]): number {
+  if (args.includes("--print-config")) {
+    process.stdout.write(`${guardSettings(fileURLToPath(import.meta.url))}\n`);
+    process.stderr.write("Merge this into .claude/settings.json in your project, or ~/.claude/settings.json for every project.\n");
+    return 0;
+  }
+  if (process.stdin.isTTY) {
+    process.stderr.write("dcgp guard is run by Claude Code, not by hand. Set it up with: dcgp guard --print-config\n");
+    return 2;
+  }
+  const { code, stderr } = runGuard(readFileSync(0, "utf8"));
+  process.stderr.write(stderr);
+  return code;
 }
 
 async function cmdAudit(dir: string | undefined, args: readonly string[]): Promise<number> {
@@ -379,6 +409,17 @@ async function cmdAudit(dir: string | undefined, args: readonly string[]): Promi
     return 2;
   }
 
+  const baselineFlag = flagValue(args, "--baseline");
+  let baseline: Baseline | undefined;
+  if (baselineFlag !== undefined) {
+    try {
+      baseline = parseBaseline(readFileSync(resolve(baselineFlag), "utf8"));
+    } catch (err) {
+      process.stderr.write(`Cannot use baseline ${baselineFlag}: ${err instanceof Error ? err.message : String(err)}\n`);
+      return 2;
+    }
+  }
+
   const report = await auditWorkspace(BUILTIN_RULES, {
     dir: root,
     rule: ruleFlag as RuleId | undefined,
@@ -387,7 +428,20 @@ async function cmdAudit(dir: string | undefined, args: readonly string[]): Promi
     securityOnly: args.includes("--security"),
     untrusted: args.includes("--untrusted"),
     online: args.includes("--online"),
+    history: args.includes("--history"),
+    baseline,
   });
+
+  const writeBaseline = flagValue(args, "--write-baseline");
+  if (writeBaseline !== undefined) {
+    if (report.stats.complete === false) {
+      process.stderr.write("Baseline not written: this audit was incomplete.\n");
+      return 2;
+    }
+    writeFileSync(resolve(writeBaseline), `${JSON.stringify(createBaseline(report.findings), null, 2)}\n`, "utf8");
+    process.stdout.write(`Accepted ${report.findings.length} findings in ${resolve(writeBaseline)}\n`);
+    return 0;
+  }
 
   let out: string;
   switch (formatFlag) {
@@ -399,6 +453,12 @@ async function cmdAudit(dir: string | undefined, args: readonly string[]): Promi
       break;
     case "sarif":
       out = formatSarif(report);
+      break;
+    case "html":
+      out = formatHtml(report);
+      break;
+    case "fix-prompt":
+      out = formatFixPrompt(report);
       break;
     case "tty":
     default:

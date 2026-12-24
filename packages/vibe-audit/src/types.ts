@@ -31,6 +31,9 @@ export type RuleId =
   | "insecure-config"
   | "agent-config-risk"
   | "supply-chain-risk"
+  | "ai-endpoint-abuse"
+  | "llm-output-sink"
+  | "credential-harvesting"
   | "vulnerable-dependency"
   | "suspicious-package";
 
@@ -151,11 +154,37 @@ export interface AuditOptions {
    * (never source code). Default: false, the audit makes no network calls.
    */
   readonly online?: boolean;
+  /**
+   * Also search every commit for secrets. Runs the local git binary with
+   * hooks, pagers and external diff tools disabled. Refused with `untrusted`.
+   */
+  readonly history?: boolean;
+  /** Known findings to leave out, from `createBaseline`. */
+  readonly baseline?: Baseline;
+}
+
+/** Accepted findings: fingerprint to number of occurrences. */
+export interface Baseline {
+  readonly version: 1;
+  readonly fingerprints: Readonly<Record<string, number>>;
+}
+
+/** Several findings that together form one way in. */
+export interface AttackPath {
+  readonly title: string;
+  readonly severity: Severity;
+  /** What an attacker does, in order, in plain words. */
+  readonly steps: readonly string[];
+  /** `file:line rule` references to the findings involved. */
+  readonly evidence: readonly string[];
+  /** The one change that breaks the path. */
+  readonly breakIt: string;
 }
 
 /** Audit run result. */
 export interface AuditReport {
   readonly findings: readonly Finding[];
+  readonly attackPaths?: readonly AttackPath[];
   readonly stats: {
     readonly filesScanned: number;
     readonly rulesRun: number;
@@ -165,6 +194,8 @@ export interface AuditReport {
     readonly byRule: Readonly<Partial<Record<RuleId, number>>>;
     /** Findings hidden by the repo's own ignore comments. */
     readonly suppressed?: number;
+    /** Findings left out because the baseline already lists them. */
+    readonly baselined?: number;
     /** Rules the repo's own config turned off for the whole scan. */
     readonly disabledRules?: readonly RuleId[];
     /** Anything not checked: skipped files, rule crashes, network failures. */
