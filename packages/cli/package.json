@@ -1,6 +1,6 @@
 {
   "name": "@dcgp/cli",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "DCGP command-line tools: classify, status, paths, inject, gate, validate, init, entropy",
   "license": "MIT",

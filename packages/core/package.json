@@ -1,6 +1,6 @@
 {
   "name": "@dcgp/core",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "DCGP core: zero-dependency governance kernel for LLM agents",
   "license": "MIT",

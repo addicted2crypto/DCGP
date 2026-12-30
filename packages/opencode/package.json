@@ -1,6 +1,6 @@
 {
   "name": "@dcgp/opencode",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "DCGP OpenCode plugin: hooks + slash commands + DCP bridge",
   "license": "MIT",

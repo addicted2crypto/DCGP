@@ -1,6 +1,6 @@
 {
   "name": "@dcgp/vibe-audit",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Local security and quality audit for AI-built apps: secrets, database access rules, missing auth, injection, AI endpoint abuse, malicious agent config, supply chain.",
   "license": "MIT",

@@ -1,6 +1,6 @@
 {
   "name": "@dcgp/mcp",
-  "version": "1.0.0-rc.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "DCGP MCP server: Claude Desktop, OpenWebUI, Cline, and any MCP-compatible client consume DCGP governance as tools and resources.",
   "license": "MIT",
