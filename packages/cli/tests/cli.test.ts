@@ -1,6 +1,6 @@
 // @dcgp-audit-ignore-file command-injection - the execSync call below already wraps each arg in JSON.stringify; the regex cannot see that the fix is inside the interpolation this matters.
 import { describe, it, expect, beforeAll } from "vitest";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -94,5 +94,84 @@ describe("dcgp CLI", () => {
     const { code, stdout } = runCli(["init"], { cwd: dir });
     expect(code).toBe(0);
     expect(stdout).toContain("Scaffolded");
+  });
+});
+
+describe("dcgp audit", () => {
+  function app(): string {
+    const dir = mkdtempSync(join(tmpdir(), "dcgp-audit-"));
+    writeFileSync(join(dir, "a.ts"), "new Agent({ rejectUnauthorized: false });\n");
+    return dir;
+  }
+
+  it("does not mistake a flag value for the directory", () => {
+    const { code, stdout } = runCli(["audit", "--format", "json"], { cwd: app() });
+    const report = JSON.parse(stdout) as { stats: { filesScanned: number }; findings: unknown[] };
+    expect(code).toBe(0);
+    expect(report.stats.filesScanned).toBe(1);
+    expect(report.findings).toHaveLength(1);
+  });
+
+  it("exits 2, not 0, on a bad directory, format, option or missing value", () => {
+    const dir = app();
+    expect(runCli(["audit", join(dir, "nope")]).code).toBe(2);
+    expect(runCli(["audit", dir, "--format", "xml"]).code).toBe(2);
+    expect(runCli(["audit", dir, "--fail-onn", "error"]).code).toBe(2);
+    expect(runCli(["audit", dir, "--fail-on"]).code).toBe(2);
+  });
+
+  it("--fail-on gates on findings and on an incomplete scan", () => {
+    const empty = mkdtempSync(join(tmpdir(), "dcgp-audit-"));
+    expect(runCli(["audit", app(), "--fail-on", "error"]).code).toBe(1);
+    expect(runCli(["audit", app(), "--fail-on", "critical"]).code).toBe(0);
+    expect(runCli(["audit", empty, "--fail-on", "critical"]).code).toBe(2);
+  });
+
+  it("--output writes the report and --list-rules shows the mapping", () => {
+    const dir = app();
+    const out = join(dir, "report.sarif");
+    expect(runCli(["audit", dir, "--format", "sarif", "--output", out]).code).toBe(0);
+    expect(existsSync(out)).toBe(true);
+    expect(runCli(["audit", "--list-rules"]).stdout).toContain("OWASP-A01:2025");
+  });
+});
+
+describe("dcgp guard (Claude Code PreToolUse hook)", () => {
+  function hook(dir: string, tool_name: string, tool_input: object): { code: number | null; stderr: string } {
+    const input = JSON.stringify({ hook_event_name: "PreToolUse", cwd: dir, tool_name, tool_input });
+    const env = { ...process.env, CLAUDE_PROJECT_DIR: dir };
+    const r = spawnSync("node", [CLI, "guard"], { input, env, encoding: "utf8" });
+    return { code: r.status, stderr: r.stderr };
+  }
+  const bad = "f({ rejectUnauthorized: false });";
+
+  it("blocks a bad Write with exit 2 and a reason, and allows a good one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dcgp-guard-"));
+    const blocked = hook(dir, "Write", { file_path: join(dir, "a.ts"), content: bad });
+    expect(blocked.code).toBe(2);
+    expect(blocked.stderr).toContain("insecure-config");
+    expect(hook(dir, "Write", { file_path: join(dir, "a.ts"), content: "ok();" }).code).toBe(0);
+  });
+
+  it("judges an Edit by its result, including CRLF files and $ in the text", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dcgp-guard-"));
+    const file = join(dir, "a.ts");
+    writeFileSync(file, "one();\r\ntwo();\r\n");
+    expect(hook(dir, "Edit", { file_path: file, old_string: "one();\ntwo();", new_string: bad }).code).toBe(2);
+    expect(hook(dir, "Edit", { file_path: file, old_string: "two();", new_string: "$&$1();" }).code).toBe(0);
+  });
+
+  it("applies path rules: an open AI route is blocked", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dcgp-guard-"));
+    const content = "export async function POST(req) { return streamText({ model }).toResponse(); }";
+    expect(hook(dir, "Write", { file_path: join(dir, "app", "api", "chat", "route.ts"), content }).code).toBe(2);
+  });
+
+  it("ignores other tools and prints a usable config", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dcgp-guard-"));
+    expect(hook(dir, "Bash", { command: "ls" }).code).toBe(0);
+    const { stdout } = runCli(["guard", "--print-config"]);
+    const cfg = JSON.parse(stdout) as { hooks: { PreToolUse: { hooks: { args: string[] }[] }[] } };
+    expect(existsSync(cfg.hooks.PreToolUse[0]!.hooks[0]!.args[0]!)).toBe(true);
   });
 });

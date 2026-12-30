@@ -24,7 +24,7 @@ describe("auditWorkspace runner", () => {
     });
     const report = await auditWorkspace(BUILTIN_RULES, { dir });
     expect(report.findings).toHaveLength(0);
-    expect(report.stats.filesScanned).toBe(1);
+    expect(report.stats.filesScanned).toBe(2); // manifests are audited too
   });
 
   it("collects findings across multiple rules and files", async () => {

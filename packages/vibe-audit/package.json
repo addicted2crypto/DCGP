@@ -2,7 +2,7 @@
   "name": "@dcgp/vibe-audit",
   "version": "1.0.0-rc.0",
   "type": "module",
-  "description": "Static-analysis audit for AI-coded repositories. Detects stub markers, hardcoded credentials, type-safety bypasses, command injection, test theater, predictable randomness, ReDoS risk, comment-density imbalance.",
+  "description": "Local security and quality audit for AI-built apps: secrets, database access rules, missing auth, injection, AI endpoint abuse, malicious agent config, supply chain.",
   "license": "MIT",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -14,7 +14,9 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
@@ -24,11 +26,14 @@
     "@dcgp/core": "workspace:*"
   },
   "peerDependencies": {
-    "typescript": ">=5.0.0"
+    "typescript": ">=5.0.0 <7.0.0"
   },
   "peerDependenciesMeta": {
     "typescript": {
       "optional": true
     }
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
   }
 }

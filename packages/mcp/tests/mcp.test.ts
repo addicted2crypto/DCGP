@@ -272,7 +272,7 @@ describe("DCGP MCP server - resource reads", () => {
     }
   });
 
-  it("dcgp://audit-rules returns the 8-rule catalog", async () => {
+  it("dcgp://audit-rules returns the full rule catalog", async () => {
     const h = await startHarness(tempWorkspace());
     try {
       const result = await h.client.request(
@@ -282,7 +282,7 @@ describe("DCGP MCP server - resource reads", () => {
       const contents = result.contents[0] as { text: string; mimeType?: string };
       expect(contents.mimeType).toBe("application/json");
       const parsed = JSON.parse(contents.text);
-      expect(parsed).toHaveLength(8);
+      expect(parsed.length).toBeGreaterThanOrEqual(20);
       expect(parsed.map((r: { id: string }) => r.id)).toContain("hardcoded-credentials");
     } finally {
       await teardown(h);
